@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.system.ui.lib.application import FontWeight
 from openpilot.system.ui.widgets import Widget
