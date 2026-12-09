@@ -846,7 +846,7 @@ def getSimInfo():
   return HARDWARE.get_sim_info()
 
 
-@dispatcher.add_method
+@dispatcher.add_method(lock=boolean)
 def setDoorLock(lock: bool) -> dict[str, int]:
   Params().put("DoorLockCmd", "lock" if lock else "unlock")
   return {"success": 1}
