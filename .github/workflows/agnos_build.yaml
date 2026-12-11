@@ -1,0 +1,41 @@
+name: device build
+
+# 実機と同じAGNOSのOSイメージで、実機と同じ手順のビルドとプロセスの起動確認を行う(scripts/agnos_build.sh)
+
+on:
+  push:
+    branches:
+      - PonPilot
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: agnos-build-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agnos_build:
+    name: build on AGNOS
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      AGNOS_CACHE_DIR: ${{ github.workspace }}/../agnos-cache
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: true
+    - name: Getting LFS files
+      uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60
+      with:
+        timeout_minutes: 2
+        max_attempts: 3
+        command: ./lfs.py pull
+    - name: Install image tools
+      run: sudo apt-get update -q && sudo apt-get install -y -q android-sdk-libsparse-utils zstd
+    - name: Cache AGNOS image
+      uses: actions/cache@v6
+      with:
+        path: ${{ env.AGNOS_CACHE_DIR }}
+        key: agnos-rootfs-${{ hashFiles('openpilot/common/hardware/comma/agnos.json') }}
+    - name: Build on AGNOS
+      run: scripts/agnos_build.sh
