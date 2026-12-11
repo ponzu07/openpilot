@@ -45,7 +45,7 @@ make_rootfs() {
   mv "$ROOTFS.tmp" "$ROOTFS"
 }
 
-if ! $ENGINE image inspect "$IMAGE" > /dev/null 2>&1; then
+if ! "$ENGINE" image inspect "$IMAGE" > /dev/null 2>&1; then
   mkdir -p "$CACHE_DIR"
   [ -f "$ROOTFS" ] || make_rootfs
   if [ "$ENGINE" = podman ]; then
@@ -63,8 +63,12 @@ fi
 
 # 実機の起動スクリプト(launch_chffrplus.sh)と同じく、/data/openpilotに置き、
 # ログインシェルでPython環境を有効にしてからビルドする
-$ENGINE run --rm --platform linux/arm64 "${user_opts[@]}" \
-  --tmpfs /tmp:rw,exec,mode=1777 \
+# ビルドのキャッシュ(/data/scons_cache)は、実行するユーザーが書き込めるホスト側のディレクトリを使う
+SCONS_CACHE_DIR=${AGNOS_SCONS_CACHE_DIR:-$HOME/.cache/agnos-scons}
+mkdir -p "$SCONS_CACHE_DIR"
+"$ENGINE" run --rm --platform linux/arm64 "${user_opts[@]}" \
+  --tmpfs /tmp:rw,exec,mode=1777 --tmpfs /data:rw,exec,mode=1777 \
+  -v "$SCONS_CACHE_DIR":/data/scons_cache \
   -v "$ROOT":/data/openpilot -w /data/openpilot \
   -e HOME=/tmp -e CI=1 -e PYTHONPATH=/data/openpilot \
   "$IMAGE" bash -lc '

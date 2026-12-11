@@ -1,7 +1,9 @@
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from openpilot.system.updated.lfs_check import lfs_pointer_files
 
@@ -12,8 +14,14 @@ class TestLfsCheck(unittest.TestCase):
   def setUp(self):
     self._tmp = tempfile.TemporaryDirectory()
     self.path = Path(self._tmp.name)
+    # CIは環境変数でgitの設定(lfs.fetchexclude)を与えるので、テスト用リポジトリの設定だけを使う
+    self._env = mock.patch.dict(os.environ)
+    self._env.start()
+    for key in [k for k in os.environ if k.startswith("GIT_CONFIG_")]:
+      del os.environ[key]
 
   def tearDown(self):
+    self._env.stop()
     self._tmp.cleanup()
 
   def make_repo(self, files):
